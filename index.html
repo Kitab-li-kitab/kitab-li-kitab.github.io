@@ -305,7 +305,7 @@ form.f .cchips label,form.f .rseg label{display:inline-flex;gap:0}
 const SUPABASE_URL = "https://cffittkrplmdxpgslsbb.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_qRfTjs4XSj_mt25fPO69LQ_KeiNFnGU";
 const REMOTE = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
-const APP_VER = "2026.12.16-5";   // ← يتبدّل مع كل تحديث، والتطبيق ينبّه المستعملين وحدو
+const APP_VER = "2026.12.16-6";   // ← يتبدّل مع كل تحديث، والتطبيق ينبّه المستعملين وحدو
 /* ================= إعدادات قانونية: تُملأ بعد تأسيس الجهة المسؤولة ================= */
 const CONTROLLER = "";   /* اسم الجهة المسؤولة عن المعالجة (الجمعية) */
 const DPO_EMAIL = "";    /* بريد مسؤول حماية البيانات */
@@ -1288,16 +1288,26 @@ async function lkSearch(q) {
   lkErr = lkRes.length ? "" : net.failed >= 2 ? "lkNet" : "lkNone"; lkPaint();
 }
 /* غلاف تلقائي من النت حسب العنوان والمؤلف */
-const safeCov = u => { u = String(u || "").replace(/^http:/, "https:").replace(/&edge=curl/, ""); return /^https:\/\/(books\.google\.com|books\.googleusercontent\.com|covers\.openlibrary\.org)\/[\w\-.\/?=&%]+$/.test(u) && u.length <= 500 ? u : ""; };
-/* غلاف تلقائي: نلقاو رابط صورة الغلاف حسب العنوان والمؤلف (بلا ما ننسخو الصورة) */
+const safeCov = u => { u = String(u || "").replace(/^http:/, "https:").replace(/&edge=curl/, ""); return /^https:\/\/(books\.google\.com|books\.googleusercontent\.com|covers\.openlibrary\.org|upload\.wikimedia\.org)\/[\w\-.\/?=&%~()]+$/.test(u) && u.length <= 500 ? u : ""; };
+const tFetch = (url, ms = 7000) => { const c = new AbortController(), tm = setTimeout(() => c.abort(), ms); return fetch(url, {signal: c.signal}).then(r => { clearTimeout(tm); if (!r.ok) throw r.status; return r.json(); }); };
+/* غلاف تلقائي من 3 مصادر بلا مفتاح: Google Books، Wikipedia، Open Library (بالتوازي) */
 async function lkAutoCover(title, author) {
   title = (title || "").trim(); author = (author || "").trim(); if (title.length < 2) return "";
-  const gb = async q => { try { const j = await (await fetch("https://www.googleapis.com/books/v1/volumes?maxResults=5&printType=books&q=" + encodeURIComponent(q))).json();
-    for (const it of j.items || []) { const u = safeCov(it.volumeInfo?.imageLinks?.thumbnail || it.volumeInfo?.imageLinks?.smallThumbnail); if (u) return u; } } catch {} return ""; };
-  let u = await gb(`intitle:${title}` + (author ? ` inauthor:${author}` : "")); if (u) return u;
-  try { const j = await (await fetch("https://openlibrary.org/search.json?limit=5&fields=cover_i&title=" + encodeURIComponent(title) + (author ? "&author=" + encodeURIComponent(author) : ""))).json();
-    for (const d of j.docs || []) if (d.cover_i) return `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`; } catch {}
-  return author ? await gb(title) : "";
+  const nt = nrm(title), ar = /[\u0600-\u06FF]/.test(title);
+  const google = async () => { for (const q of [`intitle:${title}` + (author ? ` inauthor:${author}` : ""), title + (author ? " " + author : "")]) {
+      try { const j = await tFetch("https://www.googleapis.com/books/v1/volumes?maxResults=6&printType=books&q=" + encodeURIComponent(q));
+        for (const it of j.items || []) { const u = safeCov(it.volumeInfo?.imageLinks?.thumbnail || it.volumeInfo?.imageLinks?.smallThumbnail); if (u) return u; } } catch {} } return ""; };
+  const wiki = async () => { for (const lang of ar ? ["ar", "en"] : ["fr", "en", "ar"]) {
+      try { const j = await tFetch(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=400&gsrsearch=` + encodeURIComponent(title + (author ? " " + author : "")));
+        const pages = Object.values(j.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+        for (const pg of pages) { const pt = nrm(pg.title.replace(/\s*\(.*\)$/, "")); if (pg.thumbnail?.source && (pt === nt || pt.includes(nt) || nt.includes(pt) && pt.length > 3)) { const u = safeCov(pg.thumbnail.source); if (u) return u; } } } catch {} } return ""; };
+  const ol = async () => { try { const j = await tFetch("https://openlibrary.org/search.json?limit=6&fields=cover_i&title=" + encodeURIComponent(title) + (author ? "&author=" + encodeURIComponent(author) : ""));
+      for (const d of j.docs || []) if (d.cover_i) return `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`; } catch {}
+    if (author) try { const j = await tFetch("https://openlibrary.org/search.json?limit=6&fields=cover_i&q=" + encodeURIComponent(title));
+      for (const d of j.docs || []) if (d.cover_i) return `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`; } catch {}
+    return ""; };
+  const [g, w, o] = await Promise.all([google(), wiki(), ol()]);
+  return g || w || o || "";
 }
 /* الكتب اللي ما عندهاش غلاف: نلقاولها غلاف وحدنا */
 let covBusy = false;
