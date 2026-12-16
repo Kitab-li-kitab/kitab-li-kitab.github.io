@@ -305,7 +305,7 @@ form.f .cchips label,form.f .rseg label{display:inline-flex;gap:0}
 const SUPABASE_URL = "https://cffittkrplmdxpgslsbb.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_qRfTjs4XSj_mt25fPO69LQ_KeiNFnGU";
 const REMOTE = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
-const APP_VER = "2026.12.16-4";   // ← يتبدّل مع كل تحديث، والتطبيق ينبّه المستعملين وحدو
+const APP_VER = "2026.12.16-5";   // ← يتبدّل مع كل تحديث، والتطبيق ينبّه المستعملين وحدو
 /* ================= إعدادات قانونية: تُملأ بعد تأسيس الجهة المسؤولة ================= */
 const CONTROLLER = "";   /* اسم الجهة المسؤولة عن المعالجة (الجمعية) */
 const DPO_EMAIL = "";    /* بريد مسؤول حماية البيانات */
@@ -672,6 +672,7 @@ const api = {
   setOpenSignup(on) { if (me().role !== "admin") throw "eDenied"; db.cfg = {...(db.cfg || {}), open: !!on}; save(); },
   setFeatured(bookId, note) { if (me().role !== "admin") throw "eDenied"; db.featured = bookId ? {book: bookId, note: (note || "").trim().slice(0, 140)} : null; save(); },
   signOut() { db.session = null; save(); },
+  setCover(id, url) { const b = book(id); url = safeCov(url); if (!b || b.owner !== me().id || !url) throw "eDenied"; b.img = url; save(); },
   addBook(b) {
     const m = me(); const nb = {id: uid("b"), owner: m.id, status:"available", area: m.area, created: Date.now(), ...b};
     db.books.unshift(nb); if (!save()) { db.books.shift(); throw "eImg"; } api.notifyWishes([nb]); save(); return nb;
@@ -969,7 +970,7 @@ function vHome() {
 /* ---------- الزوار (بلا حساب): تعريف + المكتبة، والطلب يحتاج حساب ---------- */
 function vSkeleton() { const c = `<div class="skc"><i></i><b></b><s></s></div>`;
   return `<div class="sk"><div class="skl" style="width:40%"></div><div class="skl big"></div><div class="skrow">${c}${c}${c}</div><div class="skl"></div><div class="skl" style="width:70%"></div></div>`; }
-function afterAuth() { const pb = pendingBook; pendingBook = null; gView = "land"; if (pb && book(pb)) go("book", pb); else go(window.KK_START || "home"); }
+function afterAuth() { setTimeout(autoFillCovers, 3000); const pb = pendingBook; pendingBook = null; gView = "land"; if (pb && book(pb)) go("book", pb); else go(window.KK_START || "home"); }
 function pubData() {
   if (REMOTE) return pub || {books: [], pop: [], stats: {}};
   const ok = b => b.status === "available" && !user(b.owner)?.banned && !user(b.owner)?.deleted;
@@ -1287,15 +1288,27 @@ async function lkSearch(q) {
   lkErr = lkRes.length ? "" : net.failed >= 2 ? "lkNet" : "lkNone"; lkPaint();
 }
 /* غلاف تلقائي من النت حسب العنوان والمؤلف */
+const safeCov = u => { u = String(u || "").replace(/^http:/, "https:").replace(/&edge=curl/, ""); return /^https:\/\/(books\.google\.com|books\.googleusercontent\.com|covers\.openlibrary\.org)\/[\w\-.\/?=&%]+$/.test(u) && u.length <= 500 ? u : ""; };
+/* غلاف تلقائي: نلقاو رابط صورة الغلاف حسب العنوان والمؤلف (بلا ما ننسخو الصورة) */
 async function lkAutoCover(title, author) {
   title = (title || "").trim(); author = (author || "").trim(); if (title.length < 2) return "";
-  const urls = [];
-  try { const j = await (await fetch("https://www.googleapis.com/books/v1/volumes?maxResults=5&printType=books&q=" + encodeURIComponent(`intitle:${title}` + (author ? ` inauthor:${author}` : "")))).json();
-    (j.items || []).forEach(it => { const u = it.volumeInfo?.imageLinks?.thumbnail; if (u) urls.push(u.replace(/^http:/, "https:")); }); } catch {}
+  const gb = async q => { try { const j = await (await fetch("https://www.googleapis.com/books/v1/volumes?maxResults=5&printType=books&q=" + encodeURIComponent(q))).json();
+    for (const it of j.items || []) { const u = safeCov(it.volumeInfo?.imageLinks?.thumbnail || it.volumeInfo?.imageLinks?.smallThumbnail); if (u) return u; } } catch {} return ""; };
+  let u = await gb(`intitle:${title}` + (author ? ` inauthor:${author}` : "")); if (u) return u;
   try { const j = await (await fetch("https://openlibrary.org/search.json?limit=5&fields=cover_i&title=" + encodeURIComponent(title) + (author ? "&author=" + encodeURIComponent(author) : ""))).json();
-    (j.docs || []).forEach(d => { if (d.cover_i) urls.push(`https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`); }); } catch {}
-  for (const u of urls.slice(0, 4)) { const d = await lkCover(u); if (d) return d; }
-  return "";
+    for (const d of j.docs || []) if (d.cover_i) return `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`; } catch {}
+  return author ? await gb(title) : "";
+}
+/* الكتب اللي ما عندهاش غلاف: نلقاولها غلاف وحدنا */
+let covBusy = false;
+async function autoFillCovers() {
+  if (covBusy || !me()) return; covBusy = true; let n = 0;
+  try { const tried = (LB.covTry ||= {});
+    const todo = db.books.filter(b => b.owner === me().id && !isSchool(b) && b.status !== "removed" && !b.img && !b.hasImg && !tried[b.id]).slice(0, 5);
+    for (const b of todo) { tried[b.id] = 1; saveLB(); const u = await lkAutoCover(b.title, b.author); const nb = book(b.id);
+      if (u && nb && !nb.img) { try { api.setCover(b.id, u); n++; } catch {} } }
+  } finally { covBusy = false; }
+  if (n && me() && screen !== "add") { if (typeof softRender === "function") softRender(); else render(); }
 }
 function setPrev(d, src) { pendingImg = d; imgSrc = d ? src : ""; const pv = document.getElementById("prev"); if (pv) { pv.style.backgroundImage = d ? `url('${d}')` : ""; pv.textContent = d ? "" : "📷"; pv.classList.remove("busy"); }
   const x = document.getElementById("imgX"); if (x) x.hidden = !d; const h = document.getElementById("imgSrcH"); if (h) h.textContent = d && src === "auto" ? t("autoCov") : ""; }
@@ -1715,7 +1728,7 @@ document.addEventListener("submit", async e => {
     if (k === "add") {
       if (!d.title.trim() || !d.author.trim() || !d.cat || !d.cond || !d.lang) return err("eFill");
       api.addBook({title: d.title.trim(), author: d.author.trim(), cat: d.cat, cond: d.cond, lang: d.lang, desc: d.desc.trim(), img: pendingImg, loan: [15, 30].includes(+d.loan) ? +d.loan : 0});
-      pendingImg = ""; toast(t("addedT")); go("me");
+      pendingImg = ""; imgSrc = ""; toast(t("addedT")); go("me"); setTimeout(autoFillCovers, 300);
     }
     if (k === "going") { api.setGoing(true, [...f.querySelectorAll("input[name=gb]:checked")].map(i => i.value)); closeSheet(); toast(t("evGoingSaved")); render(); return; }
     if (k === "event") { const at = Date.parse(d.at); if (!at || !(d.place || "").trim()) return err("eFill"); api.setEvent(at, d.place, d.note); toast(t("evPublished")); render(); return; }
@@ -1815,7 +1828,7 @@ document.addEventListener("click", async e => {
     if (fe("lang") && it.l && it.l !== "") fe("lang").value = it.l; if (fe("cat") && it.c && !fe("cat").value) fe("cat").value = it.c;
     lkPicked = it.t; lkRes = []; lkQ = ""; lkPaint(); toast(t("lkFilled"));
     if (imgSrc !== "user") { const pv = document.getElementById("prev"); if (pv) { pv.classList.add("busy"); pv.textContent = "⏳"; }
-      acKey = nrm(it.t) + "|" + nrm(it.a); const d = (it.img && await lkCover(it.img)) || await lkAutoCover(it.t, it.a);
+      acKey = nrm(it.t) + "|" + nrm(it.a); const d = safeCov(it.img) || await lkAutoCover(it.t, it.a);
       if (imgSrc === "user") return; if (d) setPrev(d, "auto"); else { setPrev(pendingImg, imgSrc); toast(t("lkNoCover")); } }
   }
   if (a === "covNet") { const f = document.querySelector('form[data-form="add"]'); if (!f?.elements.namedItem("title").value.trim()) { toast(t("covNeedT")); f?.elements.namedItem("title").focus(); return; } imgSrc = ""; acKey = ""; autoCoverFor(f, true); }
@@ -1920,7 +1933,7 @@ async function sync(force) {
   db = Object.assign(emptyDb(), snap);
   { const lx = db.loans || {}, rx = db.reqx || {};
     (db.qbooks || []).forEach(b => { if (!db.books.some(x => x.id === b.id)) db.books.push(b); });
-    db.books.forEach(b => { b.loan = lx[b.id] || 0; });
+    const cu = db.curls || {}; db.books.forEach(b => { b.loan = lx[b.id] || 0; if (!b.img && cu[b.id]) b.img = cu[b.id]; });
     db.reqs.forEach(r => { const v = rx[r.id]; if (v) { r.due = v.due; r.ret = v.ret; } }); }
   softRender();
   loadCovers();
@@ -1937,13 +1950,14 @@ const bookRow = b => { const sch = b.kind === "school", ed = parseInt(b.ed, 10);
   return {id: b.id, owner_id: b.owner, kind: sch ? "school" : "read", title: b.title || "", author: b.author || "",
     category: sch ? null : nz(b.cat), level: sch ? nz(b.level) : null, branch: sch ? nz(b.branch) : null, subject: sch ? nz(b.subj) : null,
     deal: sch ? (b.deal || "swap") : "swap", edition_year: sch && ed >= 1990 && ed <= 2100 ? ed : null,
-    condition: b.cond, language: sch ? null : nz(b.lang), description: nz(b.desc), cover: nz(b.img), area: b.area, status: "available", loan_days: sch ? 0 : (b.loan || 0)}; };
+    condition: b.cond, language: sch ? null : nz(b.lang), description: nz(b.desc), cover: b.img && b.img.startsWith("data:") ? b.img : null, cover_url: safeCov(b.img) || null, area: b.area, status: "available", loan_days: sch ? 0 : (b.loan || 0)}; };
 const wishRow = w => ({id: w.id, user_id: w.user, kind: w.kind, level: nz(w.level), subject: nz(w.subj), branch: nz(w.branch), query: nz(w.q), areas: w.areas || []});
 
 /* لكل عملية: ما يُرسل للخادم بعد نجاحها محلياً (a = نفس الوسائط، res = نتيجة العملية المحلية) */
 const REMOTE_OPS = {
   addBook: (a, res) => call(tbl("books", "insert", bookRow(res))),
   addSchool: (a, res) => call(tbl("books", "insert", res.map(bookRow))),
+  setCover: ([id, url]) => call(tbl("books", "update", {cover_url: safeCov(url)}, "id", id)),
   editBook: ([id]) => { const b = book(id), r = bookRow(b);
     const v = b.kind === "school" ? {edition_year: r.edition_year, condition: r.condition, description: r.description}
       : {title: r.title, author: r.author, category: r.category, language: r.language, condition: r.condition, description: r.description, loan_days: b.loan || 0};
@@ -2070,7 +2084,7 @@ setTimeout(checkUpdate, 8000); setInterval(checkUpdate, 30 * 60 * 1000); documen
   else { try { db = JSON.parse(localStorage.getItem(KEY)); } catch { db = null; }
   if (!db || db.ver !== 3) await seed(); }
   db.notifs ||= []; db.wishes ||= []; db.audit ||= []; db.queue ||= []; db.going ||= []; db.event ??= null;
-  deepLink(); render();
+  deepLink(); render(); if (me()) setTimeout(autoFillCovers, 4000);
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const secure = location.protocol === "https:" || location.hostname === "localhost";
   const canInstall = secure && !location.hostname.endsWith("claude.ai") && !standalone;
