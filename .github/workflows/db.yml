@@ -1,0 +1,32 @@
+# يطبّق أوتوماتيكياً ملفات SQL الجديدة اللي في supabase/migrations على قاعدة Supabase
+# يحتاج سرّ واحد في GitHub: SUPABASE_DB_URL (رابط Session pooler من Supabase)
+name: تحديث قاعدة البيانات
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/migrations/**"]
+  workflow_dispatch:
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: psql
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: تطبيق الملفات الجديدة
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -e
+          if [ -z "$DB_URL" ]; then echo "SUPABASE_DB_URL ناقص في Secrets"; exit 1; fi
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "create schema if not exists ops; create table if not exists ops.migrations (name text primary key, applied_at timestamptz not null default now());"
+          for f in $(ls supabase/migrations/*.sql | sort); do
+            n=$(basename "$f")
+            if [ -z "$(psql "$DB_URL" -At -c "select 1 from ops.migrations where name = '$n'")" ]; then
+              echo "→ $n"
+              psql "$DB_URL" -v ON_ERROR_STOP=1 -q -1 -f "$f"
+              psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "insert into ops.migrations (name) values ('$n')"
+            else
+              echo "✓ $n (مطبّق من قبل)"
+            fi
+          done
