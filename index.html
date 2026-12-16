@@ -59,8 +59,6 @@ button:disabled{opacity:.5;cursor:default}
 .backb{width:40px;padding:0!important;display:grid;place-items:center;flex:none}[dir=ltr] .backb svg{transform:scaleX(-1)}
 .wchips{max-height:260px;overflow:auto;padding:2px}
 .movedbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;font-size:14px;font-weight:700;color:var(--mute)}.pill{background:var(--brand2);color:var(--acc);border-radius:99px;min-height:36px;padding:4px 14px;font-weight:800;font-size:14px;flex:none}
-.fab{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));inset-inline-end:16px;z-index:6;width:56px;height:56px;border-radius:18px;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px rgba(232,90,44,.35);padding:0}
-@media (min-width:900px){.fab{bottom:24px}}
 .lvbtn{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);color:var(--brand);border-radius:99px;min-height:40px;padding:0 14px;font-weight:700;font-size:14px}
 @media (prefers-color-scheme:dark){.lvbtn{color:#8fd3c7}}
 .qbox::before{display:none}.qbox .qacts{justify-content:flex-start}.qbox .qacts button{display:inline-flex;align-items:center;gap:6px}
@@ -73,6 +71,7 @@ button:disabled{opacity:.5;cursor:default}
 .gneed{background:#fff3cc;color:#5c4300;border-radius:12px;padding:10px 12px;font-weight:700;margin:0 0 12px}
 .sk{display:grid;gap:14px;padding-top:8px}.skl{height:18px;border-radius:9px;background:var(--line);animation:kkPulse 1s infinite alternate}.skl.big{height:150px;border-radius:20px}.skrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.skc{display:grid;gap:6px}.skc i,.skc b,.skc s{display:block;background:var(--line);border-radius:8px;animation:kkPulse 1s infinite alternate}.skc i{height:130px}.skc b{height:12px}.skc s{height:10px;width:60%}
 .upd{position:fixed;inset-inline:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;background:#14201f;color:#fff;border-radius:16px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)}.upd span{flex:1;font-weight:700}.upd button{background:var(--acc);color:#fff;min-height:40px;padding:0 16px;border-radius:12px;font-weight:800}
+.seg4 button{font-size:14px;padding-inline:4px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -132,7 +131,6 @@ nav.bottom .badge{position:absolute;top:6px;inset-inline-start:55%}
 .toast{position:fixed;bottom:84px;inset-inline:16px;margin:auto;max-width:420px;background:#152221;color:#fff;padding:12px 16px;border-radius:14px;z-index:20;font-weight:700;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 </style>
 <nav class="bottom" id="nav" hidden></nav>
-<button id="fab" class="fab" data-go="add" type="button" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <style>
@@ -307,7 +305,7 @@ form.f .cchips label,form.f .rseg label{display:inline-flex;gap:0}
 const SUPABASE_URL = "https://cffittkrplmdxpgslsbb.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_qRfTjs4XSj_mt25fPO69LQ_KeiNFnGU";
 const REMOTE = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
-const APP_VER = "2026.12.16-3";   // ← يتبدّل مع كل تحديث، والتطبيق ينبّه المستعملين وحدو
+const APP_VER = "2026.12.16-4";   // ← يتبدّل مع كل تحديث، والتطبيق ينبّه المستعملين وحدو
 /* ================= إعدادات قانونية: تُملأ بعد تأسيس الجهة المسؤولة ================= */
 const CONTROLLER = "";   /* اسم الجهة المسؤولة عن المعالجة (الجمعية) */
 const DPO_EMAIL = "";    /* بريد مسؤول حماية البيانات */
@@ -348,8 +346,8 @@ const hashN = s => [...String(s)].reduce((a,c) => (a*31 + c.charCodeAt(0)) >>> 0
 const T = {
 ar:{app:"كتاب لكتاب",demoBar:"نسخة تجريبية: البيانات محفوظة على هذا الجهاز فقط",slogan:"كتابك القديم، مغامرة جديدة.",heroP:"بدّل كتاباً قرأته بكتاب لم تقرأه بعد، مع قرّاء من كل ولايات الجزائر. بلا بيع ولا شراء.",login:"دخول",signup:"حساب جديد",name:"الاسم",email:"البريد الإلكتروني",pass:"كلمة السر",area:"منطقتك",passHint:"6 أحرف على الأقل. لا تستعمل كلمة سرك الحقيقية في النسخة التجريبية.",doLogin:"دخول",doSignup:"إنشاء الحساب",demoT:"جرّب بحسابات جاهزة (بيانات تجريبية):",
 eLogin:"البريد أو كلمة السر غير صحيحة.",eBanned:"هذا الحساب موقوف بسبب مخالفة.",eEmail:"هذا البريد مستعمل من قبل.",eFill:"املأ كل الحقول المطلوبة.",ePass:"كلمة السر قصيرة جداً.",
-nDisc:"اكتشف",nReq:"التبادلات",nAdd:"أضف",nChat:"المحادثات",nMe:"حسابي",
-discT:"اكتشف الكتب",qPh:"ابحث بالعنوان أو المؤلف",all:"الكل",allAreas:"كل المناطق",near:"الأقرب إليّ أولاً",newest:"الأحدث",noBooks:"لا توجد كتب مطابقة",noBooksT:"جرّب كلمات أخرى أو منطقة أخرى، أو أضف كتبك ليبدأ التبادل.",
+nDisc:"المكتبة",nReq:"التبادلات",nAdd:"أضف",nChat:"المحادثات",nMe:"حسابي",
+discT:"المكتبة",qPh:"ابحث بالعنوان أو المؤلف",all:"الكل",allAreas:"كل المناطق",near:"الأقرب إليّ أولاً",newest:"الأحدث",noBooks:"لا توجد كتب مطابقة",noBooksT:"جرّب كلمات أخرى أو منطقة أخرى، أو أضف كتبك ليبدأ التبادل.",
 by:"تأليف",cond:"الحالة",lang:"اللغة",cat:"التصنيف",owner:"صاحب الكتاب",swaps:n=>`${n} تبادل مكتمل`,noRating:"بلا تقييم بعد",reqBtn:"اطلب تبادلاً",yours:"هذا كتابك",locked:"هذا الكتاب محجوز في تبادل جارٍ.",reportBook:"🚩 إبلاغ عن الكتاب",reportUser:"🚩 إبلاغ عن المستخدم",already:"أرسلت طلباً لهذا الكتاب، وهو بانتظار الرد.",
 pickT:"اختر كتاباً من مكتبتك تقدّمه بالمقابل",pickNone:"ليس عندك كتاب متاح للتبادل. أضف كتاباً أولاً.",noteL:"رسالة لصاحب الكتاب (اختياري)",send:"إرسال الطلب",cancel:"إلغاء",inReq:"مقدَّم في طلب آخر",
 addT:"أضف كتاباً",title:"عنوان الكتاب",author:"المؤلف",desc:"وصف قصير (اختياري)",descPh:"ما الذي أعجبك فيه؟ هل فيه ملاحظات؟",photo:"صورة الغلاف",photoBtn:"اختر صورة",save:"نشر الكتاب",addedT:"✓ أُضيف كتابك إلى مكتبتك وصار متاحاً للتبادل.",eImg:"تعذّر حفظ الصورة، جرّب صورة أصغر.",
@@ -377,8 +375,8 @@ st_expired:"انتهت المدة (7 أيام دون رد)",expIn:n=>n<=1?"⏳ �
 sample:"كتب وحسابات تجريبية للتجربة فقط"},
 fr:{app:"Kitab li Kitab",demoBar:"Version d'essai : les données restent sur cet appareil",slogan:"Ton vieux livre, une nouvelle aventure.",heroP:"Échangez un livre déjà lu contre un livre à découvrir, avec des lecteurs de toute l'Algérie. Sans vente ni achat.",login:"Connexion",signup:"Inscription",name:"Nom",email:"E-mail",pass:"Mot de passe",area:"Votre quartier",passHint:"6 caractères minimum. N'utilisez pas votre vrai mot de passe dans la version d'essai.",doLogin:"Se connecter",doSignup:"Créer le compte",demoT:"Essayez avec des comptes prêts (données de test) :",
 eLogin:"E-mail ou mot de passe incorrect.",eBanned:"Ce compte est suspendu.",eEmail:"Cet e-mail est déjà utilisé.",eFill:"Remplissez tous les champs requis.",ePass:"Mot de passe trop court.",
-nDisc:"Découvrir",nReq:"Échanges",nAdd:"Ajouter",nChat:"Messages",nMe:"Profil",
-discT:"Découvrir des livres",qPh:"Titre ou auteur",all:"Tous",allAreas:"Toutes les zones",near:"Les plus proches",newest:"Les plus récents",noBooks:"Aucun livre trouvé",noBooksT:"Essayez d'autres mots ou une autre zone, ou ajoutez vos livres.",
+nDisc:"Bibliothèque",nReq:"Échanges",nAdd:"Ajouter",nChat:"Messages",nMe:"Profil",
+discT:"Bibliothèque",qPh:"Titre ou auteur",all:"Tous",allAreas:"Toutes les zones",near:"Les plus proches",newest:"Les plus récents",noBooks:"Aucun livre trouvé",noBooksT:"Essayez d'autres mots ou une autre zone, ou ajoutez vos livres.",
 by:"de",cond:"État",lang:"Langue",cat:"Catégorie",owner:"Propriétaire",swaps:n=>`${n} échange(s) réussi(s)`,noRating:"Pas encore noté",reqBtn:"Proposer un échange",yours:"C'est votre livre",locked:"Ce livre est réservé dans un échange en cours.",reportBook:"🚩 Signaler le livre",reportUser:"🚩 Signaler l'utilisateur",already:"Vous avez déjà une demande en attente pour ce livre.",
 pickT:"Choisissez un livre de votre bibliothèque à offrir en échange",pickNone:"Aucun livre disponible. Ajoutez-en un d'abord.",noteL:"Message au propriétaire (facultatif)",send:"Envoyer la demande",cancel:"Annuler",inReq:"Déjà proposé ailleurs",
 addT:"Ajouter un livre",title:"Titre",author:"Auteur",desc:"Courte description (facultatif)",descPh:"Qu'avez-vous aimé ? Des annotations ?",photo:"Photo de couverture",photoBtn:"Choisir une photo",save:"Publier le livre",addedT:"✓ Livre ajouté et disponible à l'échange.",eImg:"Image non enregistrée, essayez-en une plus petite.",
@@ -446,7 +444,7 @@ hTodo:"ما يخصك دروك", hTodoNone:"✅ ما عندك والو يستنى
 hWhat:"واش هو «كتاب لكتاب»؟", hWhatP:"تطبيق مجاني بين الأصحاب في كل ولايات الجزائر: الكتب اللي قريتها تبدّلها، تسلّفها ولا تهديها، باش الكتاب يدور والعلم ينتشر.",
 hS1:"زيد كتابك", hS1p:"اكتب العنوان والصورة تجي وحدها.", hS2:"اطلب كتاب", hS2p:"اقترح كتاب في المقابل، ولا اطلب إعارة.", hS3:"تلاقاو", hS3p:"في بلاصة عامة، ومن بعد أكّدو التبادل.", hFree:"🔒 بلا دراهم، بلا إعلانات، وتقدر تمسح حسابك وقت ما تحب.",
 hComm:"الجماعة في أرقام", hAvail:"كتب متوفرة", hReaders:"قرّاء", hMoved:"كتب دارت", hAreas:"ولايات", hNear:"جديد قريب منك", hAll:"شوف الكل", hTop:"أحسن القرّاء",
-hqAdd:"زيد كتاب", hqDisc:"اكتشف", hqInv:"ادعو صديقك", hqShare:"شارك الحكمة",
+hqAdd:"زيد كتاب", hqDisc:"المكتبة", hqInv:"ادعو صديقك", hqShare:"شارك الحكمة",
 grpCst:"قسنطينة (الأحياء)", grpWil:"الولايات", cstOther:"قسنطينة: بلدية أخرى", myWil:w=>`ولايتي كاملة (${w})`, wilW:w=>`ولاية ${w} كاملة`, back:"رجوع", nHome:"الرئيسية", hqBoard:"الترتيب", meetDayNeed:"اختار نهار من اليوم ولقدّام.", gIntro:"تطبيق مجاني لتبادل الكتب بين القرّاء في كل ولايات الجزائر: بدّل، سلّف ولا أهدي الكتب اللي قريتها. تقدر تتفرّج على المكتبة بلا حساب، وكي تحب تطلب كتاب تدير حساب.", gHow:"كيفاش يخدم؟", gLib:"المكتبة: الكتب المتوفرة", gAllWil:"كل الولايات", gWhy:"علاش ينصح بيه صاحبو", gReqHint:"باش تطلب هذا الكتاب لازم يكون عندك حساب. التسجيل مجاني.", gNeed:x=>`باش تطلب «${x}» دير حساب ولا ادخل لحسابك.`, gPriv:"🔒 للزوار نبيّنو الكتب والولاية برك، بلا أسماء الناس.", osT:"التسجيل", osL:"التسجيل مفتوح للجميع (بلا رمز دعوة)", osOn:"دروك أي واحد عندو الرابط يقدر يدير حساب.", osOff:"دروك التسجيل برمز الدعوة برك (بين الأصحاب).", osLegal:"⚖️ قبل ما تفتح للعامة: صرّح بالتطبيق عند السلطة الوطنية لحماية المعطيات (ANPDP) واطلب الترخيص لنقل البيانات للخارج (الخادم برّا الجزائر).", osDoneOn:"التسجيل ولّى مفتوح للجميع", osDoneOff:"التسجيل رجع برمز الدعوة", updT:"كاين نسخة جديدة من التطبيق ✨", updBtn:"حدّث", whyL:"💬 علاش تنصح بيه؟ (اختياري)", whyPh:"جملة وحدة تحمّس اللي يقراه… مثلاً: ما قدرتش نحبسو حتى كملتو.", whyT:n=>`💬 علاش ينصح بيه ${n}`, movedAll:n=>`${nKt(n)} ${n > 2 && n < 11 ? "بدّلو يدّيهم" : "بدّل يدّو"} بين القرّاء`, movedMe:n=>`ساهمت في دوران ${nKt(n)} — يعطيك الصحة!`, rlT:x=>`كمّلت «${x}»؟`, rlP:"إذا كملتو، حطّو للتبادل خلّيه يدور لقارئ آخر.", rlYes:"نحطّو للتبادل", rlLater:"مازال", rlKeep:"نخلّيه عندي", rlDone:"راهو في التبادل من جديد 👌", rlKept:"مليح، ما نعاودوش نسقسوك عليه.", forgot:"نسيت كلمة السر؟", forgotT:"استرجاع كلمة السر", forgotP:"اكتب البريد اللي سجّلت بيه، ونبعثولك رابط تبدّل بيه كلمة السر.", forgotSend:"ابعث الرابط", forgotSent:"إذا كان البريد مسجّل، راح يوصلك رابط بعد دقائق. شوف ثاني في Spam.", demoOnly:"غير متوفر في نسخة العرض.",
 newPassT:"كلمة سر جديدة", newPassP:"اكتب كلمة السر الجديدة (6 حروف على الأقل).", newPassSave:"حفظ كلمة السر", newPassDone:"تبدّلت كلمة السر ✓",
 inviteBtn:"📨 ادعُ صديق", inviteT:"ادعُ صديق لـ«كتاب لكتاب»", inviteP:"ابعث هاد الرسالة لصديقك، فيها الرابط ورمز الدعوة.", inviteMsg:(l,c)=>`السلام 👋 نعرض عليك «كتاب لكتاب»: تطبيق نبدّلو فيه الكتب بيناتنا 📚\n👉 ${l}${c ? `\nرمز الدعوة: ${c}` : ""}\nدير حسابك وزيد كتبك، واضغط 📲 تثبيت باش يكون في تيليفونك.`, whatsapp:"واتساب", shareMore:"مشاركة…", copyTxt:"نسخ", copiedL2:"تنسخت ✓",
@@ -481,7 +479,7 @@ hTodo:"À faire maintenant", hTodoNone:"✅ Rien en attente. Allez découvrir un
 hWhat:"C'est quoi « Kitab li Kitab » ?", hWhatP:"Une app gratuite entre amis, partout en Algérie : échangez, prêtez ou offrez les livres que vous avez lus, pour que les livres circulent et que le savoir se partage.",
 hS1:"Ajoutez votre livre", hS1p:"Tapez le titre, la couverture arrive toute seule.", hS2:"Demandez un livre", hS2p:"Proposez un livre en échange, ou demandez un prêt.", hS3:"Rencontrez-vous", hS3p:"Dans un lieu public, puis confirmez l'échange.", hFree:"🔒 Gratuit, sans publicité, et vous pouvez supprimer votre compte à tout moment.",
 hComm:"La communauté en chiffres", hAvail:"livres dispo", hReaders:"lecteurs", hMoved:"livres échangés", hAreas:"wilayas", hNear:"Nouveautés près de vous", hAll:"Tout voir", hTop:"Meilleurs lecteurs",
-hqAdd:"Ajouter", hqDisc:"Découvrir", hqInv:"Inviter", hqShare:"Partager",
+hqAdd:"Ajouter", hqDisc:"Bibliothèque", hqInv:"Inviter", hqShare:"Partager",
 grpCst:"Constantine (quartiers)", grpWil:"Wilayas", cstOther:"Constantine : autre commune", myWil:w=>`Toute ma wilaya (${w})`, wilW:w=>`Toute la wilaya de ${w}`, back:"Retour", nHome:"Accueil", hqBoard:"Classement", meetDayNeed:"Choisissez un jour à partir d'aujourd'hui.", gIntro:"Une app gratuite d'échange de livres entre lecteurs de toute l'Algérie : échangez, prêtez ou offrez vos livres lus. Parcourez la bibliothèque sans compte ; pour demander un livre, créez un compte.", gHow:"Comment ça marche ?", gLib:"La bibliothèque : livres disponibles", gAllWil:"Toutes les wilayas", gWhy:"Pourquoi son propriétaire le recommande", gReqHint:"Pour demander ce livre, il faut un compte. L'inscription est gratuite.", gNeed:x=>`Pour demander « ${x} », créez un compte ou connectez-vous.`, gPriv:"🔒 Les visiteurs voient seulement les livres et la wilaya, jamais les noms.", osT:"Inscriptions", osL:"Inscriptions ouvertes à tous (sans code)", osOn:"Toute personne ayant le lien peut créer un compte.", osOff:"Inscription avec code d'invitation uniquement (entre amis).", osLegal:"⚖️ Avant d'ouvrir au public : déclarez l'app à l'ANPDP et demandez l'autorisation de transfert des données à l'étranger (serveur hors d'Algérie).", osDoneOn:"Inscriptions ouvertes à tous", osDoneOff:"Inscription par code rétablie", updT:"Nouvelle version disponible ✨", updBtn:"Mettre à jour", whyL:"💬 Pourquoi le recommandez-vous ? (facultatif)", whyPh:"Une phrase qui donne envie… ex. : impossible de le lâcher avant la fin.", whyT:n=>`💬 Pourquoi ${n} le recommande`, movedAll:n=>`${n} livres ont changé de mains entre lecteurs`, movedMe:n=>`Vous avez fait circuler ${n} livre(s) — merci !`, rlT:x=>`Fini « ${x} » ?`, rlP:"Si vous l'avez terminé, remettez-le à l'échange pour un autre lecteur.", rlYes:"Le remettre à l'échange", rlLater:"Pas encore", rlKeep:"Je le garde", rlDone:"Il est de nouveau proposé 👌", rlKept:"D'accord, on ne vous le redemandera plus.", forgot:"Mot de passe oublié ?", forgotT:"Récupérer le mot de passe", forgotP:"Entrez l'e-mail de votre compte : nous vous envoyons un lien pour choisir un nouveau mot de passe.", forgotSend:"Envoyer le lien", forgotSent:"Si l'e-mail est inscrit, un lien arrive dans quelques minutes. Regardez aussi dans les spams.", demoOnly:"Indisponible dans la démo.",
 newPassT:"Nouveau mot de passe", newPassP:"Choisissez un nouveau mot de passe (6 caractères minimum).", newPassSave:"Enregistrer", newPassDone:"Mot de passe changé ✓",
 inviteBtn:"📨 Inviter un ami", inviteT:"Inviter un ami sur Kitab li Kitab", inviteP:"Envoyez ce message à votre ami : il contient le lien et le code d'invitation.", inviteMsg:(l,c)=>`Salut 👋 Je t'invite sur « Kitab li Kitab », l'appli pour échanger nos livres à Constantine 📚\n👉 ${l}${c ? `\nCode d'invitation : ${c}` : ""}\nCrée ton compte, ajoute tes livres et touche 📲 Installer pour l'avoir sur ton téléphone.`, whatsapp:"WhatsApp", shareMore:"Partager…", copyTxt:"Copier", copiedL2:"Copié ✓",
@@ -872,18 +870,16 @@ const ICONS = {home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0
 function renderNav() {
   const m = me(), bell = $("#bell"), bn = $("#bellN"), bk = $("#back");
   if (bk) { bk.hidden = m ? screen === "home" : gView === "land"; bk.setAttribute("aria-label", t("back")); bk.title = t("back"); }
-  const fb0 = $("#fab"); if (fb0 && !m) fb0.hidden = true;
   bell.hidden = !m; if (m) { const u = db.notifs.filter(n => n.to === m.id && !n.read).length; bn.hidden = !u; bn.textContent = u; bell.setAttribute("aria-current", screen === "notifs" ? "page" : "false"); } $("#nav").hidden = !m; $("#topnav").hidden = !m; if (!m) { $("#topnav").innerHTML = ""; return; }
-  const b = badges(), cur = s => screen === s || (s === "discover" && screen === "book") || (s === "chats" && screen === "chat") || (s === "me" && screen === "admin") ? 'aria-current="page"' : "";
+  const b = badges(), cur = s => screen === s || (s === "discover" && screen === "book") || (s === "requests" && (screen === "chat" || screen === "chats")) || (s === "me" && screen === "admin") ? 'aria-current="page"' : "";
   const bd = n => n ? `<span class="badge">${n}</span>` : "";
   $("#nav").innerHTML = `
     <button data-go="home" ${cur("home")}><svg viewBox="0 0 24 24">${ICONS.home}</svg>${t("nHome")}</button>
     <button data-go="discover" ${cur("discover")}><svg viewBox="0 0 24 24">${ICONS.discover}</svg>${t("nDisc")}</button>
-    <button data-go="requests" ${cur("requests")}><svg viewBox="0 0 24 24">${ICONS.requests}</svg>${t("nReq")}${bd(b.req)}</button>
-    <button data-go="chats" ${cur("chats")}><svg viewBox="0 0 24 24">${ICONS.chats}</svg>${t("nChat")}${bd(b.chat)}</button>
+    <button data-go="add" class="add" ${cur("add")} aria-label="${t("nAdd")}"><span class="plus">+</span></button>
+    <button data-go="requests" ${cur("requests")}><svg viewBox="0 0 24 24">${ICONS.requests}</svg>${t("nReq")}${bd(b.req + b.chat)}</button>
     <button data-go="me" ${cur("me")}><svg viewBox="0 0 24 24">${ICONS.me}</svg>${t("nMe")}</button>`;
-  const fab = $("#fab"); if (fab) { fab.hidden = !["discover","me","requests","chats"].includes(screen); fab.setAttribute("aria-label", t("nAdd")); fab.title = t("nAdd"); }
-  $("#topnav").innerHTML = [["home","nHome"],["discover","nDisc"],["requests","nReq",b.req],["add","nAdd"],["chats","nChat",b.chat],["me","nMe"]]
+  $("#topnav").innerHTML = [["home","nHome"],["discover","nDisc"],["add","nAdd"],["requests","nReq",b.req + b.chat],["me","nMe"]]
     .map(([s,k,n]) => `<button data-go="${s}" ${cur(s)}>${k === "nAdd" ? "+ " : ""}${t(k)}${bd(n)}</button>`).join("");
 }
 
@@ -1405,15 +1401,20 @@ function vRequests() {
     hist: db.reqs.filter(r => (r.to === m || r.from === m) && !ACTIVE.includes(r.status))};
   const n = k => lists[k].length ? ` (${lists[k].length})` : "";
   return `<div class="head"><h2>${t("reqT")}</h2></div>
-  <div class="seg">${["inc","out","hist"].map(k => `<button data-sub="${k}" aria-pressed="${sub === k}">${t(k)}${n(k)}</button>`).join("")}</div>
-  <div class="list">${lists[sub].length ? lists[sub].map(reqCard).join("") : `<div class="empty"><b>${t("noReq")}</b>${t("noReqT")}</div>`}</div>`;
+  <div class="seg seg4">${["inc","out","chat","hist"].map(k => k === "chat" ? `<button data-go="chats" aria-pressed="${sub === "chat"}">${t("chatT")}${badges().chat ? ` (${badges().chat})` : ""}</button>` : `<button data-sub="${k}" aria-pressed="${sub === k}">${t(k)}${n(k)}</button>`).join("")}</div>
+  ${sub === "chat" ? chatList() : ""}
+  ${sub === "chat" ? "" : `<div class="list">${lists[sub].length ? lists[sub].map(reqCard).join("") : `<div class="empty"><b>${t("noReq")}</b>${t("noReqT")}</div>`}</div>`}`;
 }
 
 function vChats() {
   const m = me().id, rs = db.reqs.filter(r => (r.from === m || r.to === m) && ["accepted","completed"].includes(r.status))
     .map(r => ({r, last: db.msgs.filter(x => x.req === r.id).at(-1)})).sort((a, b) => (b.last?.ts || 0) - (a.last?.ts || 0));
-  return `<div class="head"><h2>${t("chatT")}</h2></div>
-  <div class="list">${rs.length ? rs.map(({r, last}) => { const o = user(r.from === m ? r.to : r.from), u = unreadOf(r);
+  return `<div class="head"><h2>${t("chatT")}</h2></div>${chatList()}`;
+}
+function chatList() {
+  const m = me().id, rs = db.reqs.filter(r => (r.from === m || r.to === m) && ["accepted","completed"].includes(r.status))
+    .map(r => ({r, last: db.msgs.filter(x => x.req === r.id).at(-1)})).sort((a, b) => (b.last?.ts || 0) - (a.last?.ts || 0));
+  return `<div class="list">${rs.length ? rs.map(({r, last}) => { const o = user(r.from === m ? r.to : r.from), u = unreadOf(r);
     return `<button class="li" data-go="chat:${r.id}">${avatar(o)}<div><b>${esc(o.name)}</b><small>${esc(btl(r.want))} ⇄ ${esc(btl(r.give))}</small><br><small>${last ? esc(last.from === "sys" ? t(last.text) : last.text).slice(0,60) : ""}</small></div>${u ? `<span class="badge">${u}</span>` : ""}</button>`; }).join("")
     : `<div class="empty"><b>${t("noChat")}</b>${t("noChatT")}</div>`}</div>`;
 }
@@ -1561,10 +1562,11 @@ function dropGuardHome() { if (screen === "home" && hasGuard) { skipPop = true; 
 function closeSheet() { $("#sheet")?.remove(); if (typeof lkStop === "function") lkStop(); }
 
 /* ---------- التوجيه ---------- */
-const TABS = ["home", "discover", "requests", "chats", "me"], PARENT = {book: "discover", chat: "chats", admin: "me", review: "requests", add: "home", notifs: "home"};
+const TABS = ["home", "discover", "requests", "chats", "me"], PARENT = {book: "discover", chat: "requests", admin: "me", review: "requests", add: "home", notifs: "home"};
 let navStack = [], hasGuard = false, skipPop = false;
 function pushGuard() { if (!hasGuard && me()) { try { history.pushState({kk: 1}, ""); hasGuard = true; } catch {} } }
 function go(s, a = null) {
+  if (s === "chats") { s = "requests"; sub = "chat"; }
   if (TABS.includes(s)) navStack = s === "home" ? [] : [{s: "home", a: null}];
   else if (s !== screen || a !== arg) { navStack.push({s: screen, a: arg}); if (navStack.length > 30) navStack.shift(); }
   screen = s; arg = a; render(); scrollTo(0, 0);
@@ -1574,6 +1576,7 @@ function goBack() {
   if ($("#sheet")) { closeSheet(); return; }
   const p = navStack.pop() || {s: PARENT[screen] || "home", a: null};
   if (p.s === "book" && !book(p.a) || p.s === "chat" && !db.reqs.some(r => r.id === p.a)) return goBack();
+  if (screen === "chat" && p.s === "requests") sub = "chat";
   screen = p.s; arg = p.a; render(); scrollTo(0, 0);
 }
 addEventListener("popstate", () => { if (skipPop) { skipPop = false; return; } hasGuard = false; if (!me()) return;
